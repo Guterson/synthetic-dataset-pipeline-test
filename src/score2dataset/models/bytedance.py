@@ -152,4 +152,4 @@ class ByteDanceDetector(OnsetDetector):
 
 if __name__ == "__main__":
     detector = ByteDanceDetector()
-    detector.train(total_epochs=50, checkpoint_name="bd", checkpoint_interval=5))
+    detector.train(total_epochs=50, checkpoint_name="bd", checkpoint_interval=5)

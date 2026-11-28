@@ -23,6 +23,7 @@ __pycache__/
 
 # --- Virtual Environments (Miniforge / Conda / venv) ---
 .venv/
+.venv-new/
 env/
 venv/
 

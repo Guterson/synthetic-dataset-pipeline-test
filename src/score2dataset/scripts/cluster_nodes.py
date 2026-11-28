@@ -85,28 +85,30 @@ class RemoteClusterNode:
         return client
 
     def query_gpu_utilization(self) -> dict[int, int]:
-        """Queries the core execution profile metrics of all present GPUs.
-
-        Returns:
-            dict[int, int]: A map of GPU Index entries to core load metrics.
-        """
+        """Queries utilization metrics for all present GPUs."""
         gpu_map: dict[int, int] = {}
-        command = "nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits"
-        client = self._establish_client()
+        command = (
+            "nvidia-smi --query-gpu=utilization.gpu " "--format=csv,noheader,nounits"
+        )
+        client = None
 
         try:
             client = self._establish_client()
             _, stdout, _ = client.exec_command(command)
-            # ... processing loops ...
-        except (ConnectionError, paramiko.SSHException, OSError) as err:
 
+            for index, line in enumerate(stdout.read().decode().splitlines()):
+                value = line.strip()
+                if value.isdigit():
+                    gpu_map[index] = int(value)
+
+        except (ConnectionError, paramiko.SSHException, OSError) as err:
             print(
-                f"⚠️ Resource query failed on host [{self.host_name}]: {err}",
+                f"Remote cluster network exception on host "
+                f"[{self.host_name}]: {err}",
                 file=sys.stderr,
             )
         finally:
-            # Safely check if client was initialized before attempting to close it
-            if "client" in locals() and client is not None:
+            if client is not None:
                 client.close()
 
         return gpu_map

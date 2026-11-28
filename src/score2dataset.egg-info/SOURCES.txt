@@ -7,7 +7,6 @@ src/score2dataset/exceptions.py
 src/score2dataset/generator.py
 src/score2dataset/main.py
 src/score2dataset/py.typed
-src/score2dataset/quick_test.py
 src/score2dataset/run_batch.py
 src/score2dataset.egg-info/PKG-INFO
 src/score2dataset.egg-info/SOURCES.txt
@@ -17,6 +16,12 @@ src/score2dataset.egg-info/requires.txt
 src/score2dataset.egg-info/top_level.txt
 src/score2dataset/exporters/__init__.py
 src/score2dataset/exporters/midi_exporter.py
+src/score2dataset/models/__init__.py
+src/score2dataset/models/bytedance.py
+src/score2dataset/models/google_magenta.py
+src/score2dataset/models/onset_detector.py
+src/score2dataset/models/onsets_and_frames.py
+src/score2dataset/models/onsets_and_velocities.py
 src/score2dataset/modifiers/__init__.py
 src/score2dataset/modifiers/deviations.py
 src/score2dataset/modifiers/tempo_curve.py
@@ -25,6 +30,7 @@ src/score2dataset/parsers/musicxml_parser.py
 src/score2dataset/parsers/score_parser.py
 src/score2dataset/processors/__init__.py
 src/score2dataset/processors/articulation_modifier.py
+src/score2dataset/processors/asymmetric_loss.py
 src/score2dataset/processors/event_modifier.py
 src/score2dataset/processors/intensity_profile.py
 src/score2dataset/processors/rir_conditioner.py
@@ -33,6 +39,11 @@ src/score2dataset/processors/sfz_conditioner.py
 src/score2dataset/processors/tempo_contour.py
 src/score2dataset/processors/temporal_jitter.py
 src/score2dataset/repository/musicxml_to_events.py
+src/score2dataset/scripts/cluster_nodes.py
+src/score2dataset/scripts/evaluate_coordinator.py
+src/score2dataset/scripts/evaluate_worker.py
+src/score2dataset/scripts/scheduler.py
+src/score2dataset/scripts/static_parser.py
 src/score2dataset/validators/__init__.py
 src/score2dataset/validators/musicxml_validator.py
 tests/test_audio_engine.py
