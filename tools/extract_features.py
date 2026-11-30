@@ -67,15 +67,15 @@ def process_one_file(
         sample_rate=sample_rate,
     )
 
-    output_path = output_dir / f"{audio_path.stem}_specs.npy"
+    output_path = output_dir / f"{audio_path.stem}.npy"
     np.save(output_path, features)
 
     return str(output_path), features.shape
 
 
 def main() -> None:
-    input_dir = Path("data/output/etude-opus-10-no-1-in-c-major/audio")
-    output_dir = Path("data/output/etude-opus-10-no-1-in-c-major/specs")
+    input_dir = Path("../data/outputs/etude-opus-10-no-1-in-c-major/audio")
+    output_dir = Path("../data/outputs/etude-opus-10-no-1-in-c-major/specs/229")
     output_dir.mkdir(parents=True, exist_ok=True)
 
     audio_paths = sorted(input_dir.glob("*.wav"))
@@ -85,7 +85,7 @@ def main() -> None:
         return
 
     # Set max_workers to the number of CPU processes you want to use.
-    max_workers = 20
+    max_workers = 12
 
     with ProcessPoolExecutor(max_workers=max_workers) as executor:
         futures = [

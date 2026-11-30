@@ -21,7 +21,7 @@ from score2dataset.processors.peak_finder import PeakPickingFrameDecoder
 class AcousticFrontEndHead(nn.Module):
     """Standardized 2D CNN block used to featurize log-mel spectrogram arrays."""
 
-    def __init__(self, n_mels: int = 229) -> None:
+    def __init__(self, n_mels: int = 229, out_channels: int = 88) -> None:
         super().__init__()
         self.conv_stack = nn.Sequential(
             nn.Conv2d(1, 32, kernel_size=(3, 3), padding=(1, 1)),
@@ -34,11 +34,19 @@ class AcousticFrontEndHead(nn.Module):
             nn.MaxPool2d(kernel_size=(2, 1)),
         )
         flattened_freqs = n_mels // 4
-        self.projector = nn.Conv1d(64 * flattened_freqs, 128, kernel_size=3, padding=1)
+        self.projector = nn.Conv1d(
+            64 * flattened_freqs, out_channels, kernel_size=3, padding=1
+        )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Extracts spatial acoustic maps from a raw spectrogram tensor."""
-        x = x.unsqueeze(1)  # Add channel dim -> [Batch, 1, Bins, Frames]
+
+        # Ensure input is 4D [Batch, Channels, Freq_Bins, Time_Frames]
+        if x.dim() == 2:
+            x = x.unsqueeze(1).unsqueeze(-1)  # Converts  ->
+        elif x.dim() == 3:
+            x = x.unsqueeze(1)  # Converts ->
+
         x = self.conv_stack(x)
 
         batch, channels, freqs, frames = x.shape
@@ -49,23 +57,23 @@ class AcousticFrontEndHead(nn.Module):
 class OnsetsAndFramesClassifier(nn.Module):
     """Multi-task network managing parallel detection heads and gating layers."""
 
-    def __init__(self, n_mels: int = 229) -> None:
+    def __init__(self, n_mels: int = 229, n_pitches: int = 88) -> None:
         super().__init__()
-        self.onset_head = AcousticFrontEndHead(n_mels=n_mels)
-        self.frame_head = AcousticFrontEndHead(n_mels=n_mels)
+        self.onset_head = AcousticFrontEndHead(n_mels=n_mels, out_channels=n_pitches)
+        self.frame_head = AcousticFrontEndHead(n_mels=n_mels, out_channels=n_pitches)
 
         # Sequential Bidirectional LSTM to track temporal dependencies across frames
         self.temporal_recurrent_layer = nn.LSTM(
-            input_size=128 + 128,
-            hidden_size=128,
+            input_size=n_pitches + n_pitches,
+            hidden_size=n_pitches,
             num_layers=1,
             batch_first=True,
             bidirectional=True,
         )
-        self.frame_projector = nn.Linear(256, 128)
+        self.frame_projector = nn.Linear(n_pitches + n_pitches, n_pitches)
 
         # Unified sub-frame regression adapter head
-        self.time_shift_projector = nn.Linear(256, 128)
+        self.time_shift_projector = nn.Linear(n_pitches + n_pitches, n_pitches)
 
     def forward(
         self, log_mel_spec: torch.Tensor
@@ -110,7 +118,7 @@ class OnsetsAndFramesDetector(OnsetDetector):
         Returns:
             str: Hardcoded path string pointing to the dedicated feature dataset.
         """
-        return "data/processed/onsets_and_frames_dataset"
+        return "../../../data/outputs/etude-opus-10-no-1-in-c-major/"
 
     # ---1. ABSTRACT HOOK IMPLEMENTATIONS---
 
@@ -138,7 +146,7 @@ class OnsetsAndFramesDetector(OnsetDetector):
             torch.from_numpy(audio).float(),
             torch.from_numpy(score).float(),
         )
-        return DataLoader(dataset, batch_size=8, shuffle=True)
+        return DataLoader(dataset, batch_size=512, shuffle=True)
 
     def training_step(
         self, batch: tuple[torch.Tensor, ...], device: torch.device
@@ -156,6 +164,11 @@ class OnsetsAndFramesDetector(OnsetDetector):
 
         # Compute parallel multi-task outputs
         onset_logits, frame_logits, time_shifts = self._active_model(spec_batch)
+
+        if onset_logits.dim() == 3 and onset_logits.shape[1] == 1:
+            onset_logits = onset_logits.squeeze(1)
+        if frame_logits.dim() == 3 and frame_logits.shape[1] == 1:
+            frame_logits = frame_logits.squeeze(1)
 
         # Apply asymmetric cost evaluations to both tracking classification masks
         # Note: Assumes audio_batch contains onset targets. If your dataset splits

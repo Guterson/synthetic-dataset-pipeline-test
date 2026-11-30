@@ -40,9 +40,9 @@ class AsymmetricBCEWithLogitsLoss(nn.Module):
         """Computes localized weighted loss over the entire tensor matrix batch.
 
         Args:
-            predictions: Logits matrix of shape [Batch, Frames, 128]
-            audio_present: Target matrix of shape [Batch, Frames, 128] (Acoustic reality)
-            score_expected: Structure matrix of shape [Batch, Frames, 128] (Score layout)
+            predictions: Logits matrix of shape [Batch, Frames, 88]
+            audio_present: Target matrix of shape [Batch, Frames, 88] (Acoustic reality)
+            score_expected: Structure matrix of shape [Batch, Frames, 88] (Score layout)
 
         Returns:
             torch.Tensor: A single scalar tracking the mean weighted cross-entropy loss.
