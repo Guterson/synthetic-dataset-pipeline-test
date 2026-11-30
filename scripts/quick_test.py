@@ -26,8 +26,18 @@ def run_diagnostics() -> int:
 
     # Enforce strict Path evaluation from the directory root
     root_dir: Path = Path(__file__).resolve().parent.parent
-    xml_input: Path = root_dir / "data" / "inputs" / "hungarian_dance_n5.musicxml"
-    output_dir: Path = root_dir / "data" / "outputs" / "diagnostic_test"
+    xml_input: Path = (
+        root_dir
+        / "data"
+        / "inputs"
+        / "bach-wtc-prelude-and-fugue-no3-in-c-sharp-major-bwv-848/lg-844457430732806437.xml"
+    )
+    output_dir: Path = (
+        root_dir
+        / "data"
+        / "outputs"
+        / "bach-wtc-prelude-and-fugue-no3-in-c-sharp-major-bwv-848"
+    )
 
     if not xml_input.exists():
         print(
@@ -86,7 +96,7 @@ def run_diagnostics() -> int:
         saved_paths: list[Path] = generator.generate_batch(
             score_tuples=[in_memory_score],
             output_dir=str(output_dir),
-            variation_count=1,
+            variation_count=1001,
             base_seed=42,
         )
 

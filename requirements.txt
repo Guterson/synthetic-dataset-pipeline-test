@@ -1,0 +1,13 @@
+cffi==2.1.1
+iniconfig==2.3.1
+mido==1.3.3
+numpy==2.5.4
+packaging==26.3
+pluggy==1.7.0
+pycparser==3.12
+Pygments==2.21.0
+pytest==9.1.1
+scipy==1.18.1
+-e git+https://github.com/Guterson/synthetic-dataset-pipeline-test.git@c863e1f62d7f9f05e55cd0242912635fc7bffe28#egg=score2dataset
+soundfile==0.14.0
+typing_extensions==4.16.0
