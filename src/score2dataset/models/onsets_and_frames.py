@@ -118,7 +118,7 @@ class OnsetsAndFramesDetector(OnsetDetector):
         Returns:
             str: Hardcoded path string pointing to the dedicated feature dataset.
         """
-        return "../../../data/outputs/etude-opus-10-no-1-in-c-major/"
+        return "../../../data/outputs/concert-etude-gnomenreigen-s145-no2-liszt/"
 
     # ---1. ABSTRACT HOOK IMPLEMENTATIONS---
 
@@ -187,21 +187,16 @@ class OnsetsAndFramesDetector(OnsetDetector):
         return loss_onset + loss_frame + normalized_reg_loss
 
     def transcribe(
-        self, audio_waveform: torch.Tensor, sample_rate: int = 48000
+        self, log_mel_spec: torch.Tensor, sample_rate: int = 48000
     ) -> list[tuple[float, int]]:
         """Converts raw audio to timestamps via spectrograms and multi-task tensors."""
         self._active_model.eval()
         with torch.no_grad():
-            # 1. Internal Input Transformation (Hidden from the outside)
-            log_mel_spec = self._extract_spectrogram_utility(
-                audio_waveform, sample_rate
-            )
-
-            # 2. Forward pass yielding your unified dual-task tensors
+            # 1. Forward pass yielding your unified dual-task tensors
             device = next(self._active_model.parameters()).device
             onset_logits, time_shifts = self._active_model(log_mel_spec.to(device))
 
-            # 3. Post-processing Decoder execution
+            # 2. Post-processing Decoder execution
             decoder = PeakPickingFrameDecoder(frame_resolution=(256 / sample_rate))
             detected_events = decoder.decode_predictions(
                 onset_logits[0], time_shifts[0]
@@ -212,4 +207,4 @@ class OnsetsAndFramesDetector(OnsetDetector):
 
 if __name__ == "__main__":
     detector = OnsetsAndFramesDetector()
-    detector.train(total_epochs=50, checkpoint_name="of", checkpoint_interval=5)
+    detector.train(total_epochs=10, checkpoint_name="of", checkpoint_interval=2)

@@ -30,13 +30,10 @@ def run_diagnostics() -> int:
         root_dir
         / "data"
         / "inputs"
-        / "bach-wtc-prelude-and-fugue-no3-in-c-sharp-major-bwv-848/lg-844457430732806437.xml"
+        / "concert-etude-gnomenreigen-s145-no2-liszt/score.xml"
     )
     output_dir: Path = (
-        root_dir
-        / "data"
-        / "outputs"
-        / "bach-wtc-prelude-and-fugue-no3-in-c-sharp-major-bwv-848"
+        root_dir / "data" / "outputs" / "concert-etude-gnomenreigen-s145-no2-liszt"
     )
 
     if not xml_input.exists():

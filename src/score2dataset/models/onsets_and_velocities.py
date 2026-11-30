@@ -23,7 +23,7 @@ class OVOnsetClassifier(nn.Module):
     them directly into discrete, frame-by-frame pitch probabilities.
     """
 
-    def __init__(self, n_mels: int = 229) -> None:
+    def __init__(self, n_mels: int = 229, out_channels: int = 88) -> None:
         super().__init__()
         self.features = nn.Sequential(
             nn.Conv2d(1, 32, kernel_size=(3, 3), padding=(1, 1)),
@@ -40,14 +40,14 @@ class OVOnsetClassifier(nn.Module):
         # Onset probability path (Classification)
         self.onset_projector = nn.Conv1d(
             in_channels=64 * flattened_freqs,
-            out_channels=128,
+            out_channels=out_channels,
             kernel_size=3,
             padding=1,
         )
         # Velocity estimation path (Regression)
         self.velocity_projector = nn.Conv1d(
             in_channels=64 * flattened_freqs,
-            out_channels=128,
+            out_channels=out_channels,
             kernel_size=3,
             padding=1,
         )
@@ -63,7 +63,11 @@ class OVOnsetClassifier(nn.Module):
                 - Onset logits matrix tensor of shape [Batch, Frames, 128]
                 - Velocity prediction matrix tensor of shape [Batch, Frames, 128]
         """
-        x: torch.Tensor = log_mel_spec.unsqueeze(1)
+        if log_mel_spec.dim() == 2:
+            x = log_mel_spec.unsqueeze(1).unsqueeze(-1)  # Converts  ->
+        elif log_mel_spec.dim() == 3:
+            x = log_mel_spec.unsqueeze(1)  # Converts ->
+
         x = self.features(x)
 
         shape_dims: torch.Size = x.shape
@@ -86,6 +90,15 @@ class OnsetsAndVelocitiesDetector(OnsetDetector):
         self._active_model = None
         self._active_optimizer = None
         self.criterion: nn.Module | None = None
+
+    @property
+    def dataset_path(self) -> str:
+        """Returns the targeted dataset file path required for this model.
+
+        Returns:
+            str: Hardcoded path string pointing to the dedicated feature dataset.
+        """
+        return "../../../data/outputs/concert-etude-gnomenreigen-s145-no2-liszt/"
 
     # ---1. ABSTRACT HOOK IMPLEMENTATIONS---
 
@@ -115,7 +128,7 @@ class OnsetsAndVelocitiesDetector(OnsetDetector):
             torch.from_numpy(audio).float(),
             torch.from_numpy(score).float(),
         )
-        return DataLoader(dataset, batch_size=4, shuffle=True)
+        return DataLoader(dataset, batch_size=512, shuffle=True)
 
     def training_step(
         self, batch: tuple[torch.Tensor, ...], device: torch.device
@@ -131,6 +144,9 @@ class OnsetsAndVelocitiesDetector(OnsetDetector):
         assert self._active_model is not None
         # Forward pass returning parallel task tensors
         onset_logits, time_shifts = self._active_model(spec)
+
+        if onset_logits.dim() == 3 and onset_logits.shape[1] == 1:
+            onset_logits = onset_logits.squeeze(1)
 
         if self.criterion is None:
             raise RuntimeError("Loss criterion was not properly initialized.")
@@ -156,21 +172,16 @@ class OnsetsAndVelocitiesDetector(OnsetDetector):
         return total_loss
 
     def transcribe(
-        self, audio_waveform: torch.Tensor, sample_rate: int = 48000
+        self, log_mel_spec: torch.Tensor, sample_rate: int = 48000
     ) -> list[tuple[float, int]]:
         """Converts raw audio to timestamps via spectrograms and multi-task tensors."""
         self._active_model.eval()
         with torch.no_grad():
-            # 1. Internal Input Transformation (Hidden from the outside)
-            log_mel_spec = self._extract_spectrogram_utility(
-                audio_waveform, sample_rate
-            )
-
-            # 2. Forward pass yielding your unified dual-task tensors
+            # 1. Forward pass yielding your unified dual-task tensors
             device = next(self._active_model.parameters()).device
             onset_logits, time_shifts = self._active_model(log_mel_spec.to(device))
 
-            # 3. Post-processing Decoder execution
+            # 2. Post-processing Decoder execution
             decoder = PeakPickingFrameDecoder(frame_resolution=(256 / sample_rate))
             detected_events = decoder.decode_predictions(
                 onset_logits[0], time_shifts[0]
@@ -182,4 +193,4 @@ class OnsetsAndVelocitiesDetector(OnsetDetector):
 if __name__ == "__main__":
     # Allows the script to be invoked smoothly as an independent background command
     detector = OnsetsAndVelocitiesDetector()
-    detector.train(total_epochs=10, checkpoint_name="ov", checkpoint_interval=5)
+    detector.train(total_epochs=10, checkpoint_name="ov", checkpoint_interval=2)

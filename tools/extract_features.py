@@ -74,8 +74,10 @@ def process_one_file(
 
 
 def main() -> None:
-    input_dir = Path("../data/outputs/etude-opus-10-no-1-in-c-major/audio")
-    output_dir = Path("../data/outputs/etude-opus-10-no-1-in-c-major/specs/229")
+    input_dir = Path("../data/outputs/concert-etude-gnomenreigen-s145-no2-liszt/audio")
+    output_dir = Path(
+        "../data/outputs/concert-etude-gnomenreigen-s145-no2-liszt/specs/229"
+    )
     output_dir.mkdir(parents=True, exist_ok=True)
 
     audio_paths = sorted(input_dir.glob("*.wav"))

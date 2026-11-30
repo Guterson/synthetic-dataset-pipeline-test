@@ -108,10 +108,10 @@ def consolidate_datasets(dataset_roots, output_dir, max_workers=30):
 
 if __name__ == "__main__":
     datasets = [
-        "../data/outputs/etude-opus-10-no-1-in-c-major",
+        "../data/outputs/concert-etude-gnomenreigen-s145-no2-liszt",
         # "../data/dataset_2",
         # "../data/dataset_3",
     ]
-    destination = "../data/outputs/etude-opus-10-no-1-in-c-major"
+    destination = "../data/outputs/concert-etude-gnomenreigen-s145-no2-liszt"
 
     consolidate_datasets(datasets, destination, max_workers=30)
