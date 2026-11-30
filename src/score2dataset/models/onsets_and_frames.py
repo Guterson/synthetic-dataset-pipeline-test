@@ -41,6 +41,8 @@ class AcousticFrontEndHead(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Extracts spatial acoustic maps from a raw spectrogram tensor."""
 
+        x = torch.from_numpy(x) if isinstance(x, np.ndarray) else x
+
         # Ensure input is 4D [Batch, Channels, Freq_Bins, Time_Frames]
         if x.dim() == 2:
             x = x.unsqueeze(1).unsqueeze(-1)  # Converts  ->
@@ -186,15 +188,26 @@ class OnsetsAndFramesDetector(OnsetDetector):
         # Return combined multi-task objective scalar
         return loss_onset + loss_frame + normalized_reg_loss
 
+    def load_for_inference(
+        self, checkpoint_path: str | Path, device: torch.device
+    ) -> None:
+        self._active_model = OnsetsAndFramesClassifier(n_mels=self.n_mels).to(device)
+
+        checkpoint = torch.load(checkpoint_path, map_location=device)
+
+        # Adjust this key to match the format your training code saves.
+        state_dict = checkpoint.get("model_state_dict", checkpoint)
+        self._active_model.load_state_dict(state_dict)
+        self._active_model.eval()
+
     def transcribe(
         self, log_mel_spec: torch.Tensor, sample_rate: int = 48000
     ) -> list[tuple[float, int]]:
         """Converts raw audio to timestamps via spectrograms and multi-task tensors."""
-        self._active_model.eval()
         with torch.no_grad():
             # 1. Forward pass yielding your unified dual-task tensors
             device = next(self._active_model.parameters()).device
-            onset_logits, time_shifts = self._active_model(log_mel_spec.to(device))
+            onset_logits, time_shifts = self._active_model(log_mel_spec)
 
             # 2. Post-processing Decoder execution
             decoder = PeakPickingFrameDecoder(frame_resolution=(256 / sample_rate))
@@ -207,4 +220,16 @@ class OnsetsAndFramesDetector(OnsetDetector):
 
 if __name__ == "__main__":
     detector = OnsetsAndFramesDetector()
-    detector.train(total_epochs=10, checkpoint_name="of", checkpoint_interval=2)
+    detector.load_for_inference(
+        "../../../data/models/onsets-and-frames/concert-etude-gnomenreigen-s145-no2-liszt/checkpoints/of_checkpoint_epoch_10.pt",
+        "cuda" if torch.cuda.is_available() else torch.device("cpu"),
+    )
+
+    log_mel_spec = np.load(
+        "../../../data/assets/recordings/concert-etude-gnomenreigen-s145-no2-liszt/specs/229/MIDI-Unprocessed_02_R1_2011_MID--AUDIO_R1-D1_10_Track10_wav.npy"
+    )
+
+    onsets = detector.transcribe(log_mel_spec=log_mel_spec)
+
+    print(onsets)
+    # detector.train(total_epochs=10, checkpoint_name="of", checkpoint_interval=2)

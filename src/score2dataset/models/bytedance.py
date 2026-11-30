@@ -136,7 +136,7 @@ class ByteDanceDetector(OnsetDetector):
             torch.from_numpy(score).float(),
             torch.from_numpy(subframe_offsets).float(),
         )
-        return DataLoader(dataset, batch_size=8, shuffle=True)
+        return DataLoader(dataset, batch_size=512, shuffle=True)
 
     def training_step(
         self, batch: tuple[torch.Tensor, ...], device: torch.device
@@ -202,4 +202,4 @@ class ByteDanceDetector(OnsetDetector):
 
 if __name__ == "__main__":
     detector = ByteDanceDetector()
-    detector.train(total_epochs=50, checkpoint_name="bd", checkpoint_interval=5)
+    detector.train(total_epochs=10, checkpoint_name="bd", checkpoint_interval=2)
