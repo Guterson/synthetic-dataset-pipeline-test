@@ -8,6 +8,7 @@ wrapped in an automated scheduler-compliant lifecycle engine.
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import torch
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
@@ -207,10 +208,18 @@ class OnsetsAndFramesDetector(OnsetDetector):
         with torch.no_grad():
             # 1. Forward pass yielding your unified dual-task tensors
             device = next(self._active_model.parameters()).device
-            onset_logits, time_shifts = self._active_model(log_mel_spec)
+
+            # The loaded single spectrogram is [freq, time].
+            # Convert it to the model's expected [batch, channel, freq, time].
+            log_mel_spec = torch.as_tensor(log_mel_spec, dtype=torch.float32)
+            if log_mel_spec.dim() == 2:
+                log_mel_spec = log_mel_spec.unsqueeze(0).unsqueeze(0)
+            log_mel_spec = log_mel_spec.to(device)
+
+            onset_logits, frame_logits, time_shifts = self._active_model(log_mel_spec)
 
             # 2. Post-processing Decoder execution
-            decoder = PeakPickingFrameDecoder(frame_resolution=(256 / sample_rate))
+            decoder = PeakPickingFrameDecoder()
             detected_events = decoder.decode_predictions(
                 onset_logits[0], time_shifts[0]
             )
@@ -226,10 +235,18 @@ if __name__ == "__main__":
     )
 
     log_mel_spec = np.load(
-        "../../../data/assets/recordings/concert-etude-gnomenreigen-s145-no2-liszt/specs/229/MIDI-Unprocessed_02_R1_2011_MID--AUDIO_R1-D1_10_Track10_wav.npy"
+        "../../../data/outputs/concert-etude-gnomenreigen-s145-no2-liszt/specs/229/0ab0d080fcf8d6bc.npy"
     )
+
+    print(log_mel_spec.shape)
 
     onsets = detector.transcribe(log_mel_spec=log_mel_spec)
 
-    print(onsets)
+    df = pd.DataFrame(onsets, columns=["timestamp", "pitch"])
+    df.to_csv(
+        "../../../data/outputs/concert-etude-gnomenreigen-s145-no2-liszt/onsets_and_frames_transcription.csv",
+        index=False,
+    )
+    print(np.shape(onsets))
+
     # detector.train(total_epochs=10, checkpoint_name="of", checkpoint_interval=2)
